@@ -17,6 +17,36 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('URL manual consulta serviço fora da INDE e mantém sua origem ao adicionar camada', async ({ page }) => {
+  const url = 'https://externo.example/ows?service=WMS&request=GetCapabilities';
+  let consultas = 0;
+  await page.route('https://externo.example/ows?**', route => {
+    consultas++;
+    return route.fulfill({ contentType: 'text/xml', body: xml.replace('https://servicos.example/mapa', 'https://externo.example/mapa') });
+  });
+  await page.route('https://externo.example/mapa?**', route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.goto('/visualizador/ol');
+  const campo = page.getByRole('textbox', { name: 'URL WMS GetCapabilities' });
+  await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await expect(campo).toHaveValue('https://servicos.example/capabilities');
+  await campo.fill(url);
+  await expect(page.getByLabel('Catálogo')).toHaveValue('');
+  expect(consultas).toBe(0);
+  await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Municípios', exact: true })).toBeVisible();
+  expect(consultas).toBe(1);
+  const getMap = page.waitForRequest(request => request.url().startsWith('https://externo.example/mapa?'));
+  await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
+  await getMap;
+  const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
+  await expect(selecionadas.getByText('Municípios', { exact: true })).toBeVisible();
+  await expect(selecionadas).toContainText('Serviço externo — externo.example');
+  await page.getByRole('button', { name: 'Limpar URL WMS', exact: true }).click();
+  await expect(campo).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Municípios', exact: true })).toHaveCount(0);
+  await expect(selecionadas.getByText('Municípios', { exact: true })).toBeVisible();
+});
+
 test('falha GetMap remove a camada selecionada e permite nova tentativa', async ({ page }) => {
   await page.route('https://servicos.example/mapa?**', route => route.fulfill({ status: 503, body: 'Indisponível' }));
   await page.goto('/visualizador/ol');
@@ -34,7 +64,7 @@ test('falha GetMap remove a camada selecionada e permite nova tentativa', async 
 });
 
 test('legenda indisponível mantém seleção e remontagem reconstrói o mapa', async ({ page }) => {
-  await page.route('https://servicos.example/legenda?**', route => route.fulfill({ status: 404, body: '' }));
+  await page.route('https://servicos.example/legenda.png', route => route.fulfill({ status: 404, body: '' }));
   await page.goto('/visualizador/ol');
   await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
   await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
@@ -47,6 +77,80 @@ test('legenda indisponível mantém seleção e remontagem reconstrói o mapa', 
   await page.getByRole('link', { name: 'Visualizador', exact: true }).click();
   await getMap;
   await expect(page.getByRole('region', { name: 'Camadas selecionadas', exact: true }).getByText('Municípios', { exact: true })).toBeVisible();
+});
+
+test('legenda das selecionadas usa transporte com proxy após falha de rede', async ({ page }) => {
+  let chamadasProxy = 0;
+  await page.route('https://servicos.example/legenda.png', route => route.abort('failed'));
+  await page.route('**/api/get?**', route => {
+    chamadasProxy++;
+    return route.fulfill({ contentType: 'image/png', body: png });
+  });
+  await page.goto('/visualizador/ol');
+  await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
+  const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
+  await selecionadas.getByRole('button', { name: 'Legenda de Municípios', exact: true }).click();
+  await expect(selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toBeVisible();
+  await expect(selecionadas.getByText('Não foi possível carregar a legenda.', { exact: true })).toHaveCount(0);
+  expect(chamadasProxy).toBe(1);
+});
+
+test('mostra LegendURL anunciada quando GetLegendGraphic não consta nas operações', async ({ page }) => {
+  const bndes = xml.replace('https://servicos.example/legenda.png', 'https://servicos.example/ows?service=WMS&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;layer=municipios');
+  await page.route('https://servicos.example/capabilities', route => route.fulfill({ contentType: 'text/xml', body: bndes }));
+  await page.route('https://servicos.example/ows?**', route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.goto('/visualizador/ol');
+  await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
+  const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
+  const pedido = page.waitForRequest(request => request.url().startsWith('https://servicos.example/ows?'), { timeout: 5000 });
+  await selecionadas.getByRole('button', { name: 'Legenda de Municípios', exact: true }).click();
+  expect(new URL((await pedido).url()).searchParams.get('request')).toBe('GetLegendGraphic');
+  await expect(selecionadas.getByText('Legenda do estilo Padrão', { exact: true })).toBeVisible();
+  await expect(selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toBeVisible();
+  await expect(selecionadas.getByText('Legenda não disponível.', { exact: true })).toHaveCount(0);
+});
+
+test('usa GetLegendGraphic anunciado no estilo da camada mesmo com operação geral disponível', async ({ page }) => {
+  const nome = 'CGMAT:qg_2019_270_gradeestatistica500km_mar';
+  const titulo = 'Grade estatística - 500km - 2019';
+  const urlLegenda = `https://servicos.example/geoserverIBGE/CGMAT/ows?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image%2Fpng&amp;layer=${encodeURIComponent(nome)}`;
+  const estilo = `<Style><Name>${nome}</Name><Title>${nome}</Title><LegendURL width="20" height="20"><Format>image/png</Format><OnlineResource xlink:href="${urlLegenda}"/></LegendURL></Style>`;
+  const capabilities = xmlComLegenda.replace(/<Style>.*?<\/Style>/, '')
+    .replace('<Layer><Name>municipios</Name><Title>Municípios</Title>', `<Layer><Name>${nome}</Name><Title>${titulo}</Title>${estilo}`);
+  await page.route('https://servicos.example/capabilities', route => route.fulfill({ contentType: 'text/xml', body: capabilities }));
+  await page.route('https://servicos.example/legenda?**', route => route.fulfill({ status: 404, body: '' }));
+  await page.route('https://servicos.example/geoserverIBGE/CGMAT/ows?**', route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.goto('/visualizador/ol');
+  await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
+  await page.getByRole('button', { name: `Adicionar ${titulo} ao mapa`, exact: true }).click();
+  const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
+  const pedido = page.waitForRequest(request => request.url().startsWith('https://servicos.example/geoserverIBGE/CGMAT/ows?'));
+  await selecionadas.getByRole('button', { name: `Legenda de ${titulo}`, exact: true }).click();
+  const url = new URL((await pedido).url());
+  expect(url.searchParams.get('request')).toBe('GetLegendGraphic');
+  expect(url.searchParams.get('layer')).toBe(nome);
+  await expect(selecionadas.getByRole('img', { name: `Legenda de ${titulo}`, exact: true })).toBeVisible();
+});
+
+test('oferece escolha explícita quando vários estilos anunciam LegendURL', async ({ page }) => {
+  const outroEstilo = '<Style><Name>alternativo</Name><Title>Alternativo</Title><LegendURL><Format>image/png</Format><OnlineResource xlink:href="https://servicos.example/outra.png"/></LegendURL></Style>';
+  await page.route('https://servicos.example/capabilities', route => route.fulfill({ contentType: 'text/xml', body: xmlComLegenda.replace('<Title>Municípios</Title>', `<Title>Municípios</Title>${outroEstilo}`) }));
+  await page.goto('/visualizador/ol');
+  await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
+  const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
+  await selecionadas.getByRole('button', { name: 'Legenda de Municípios', exact: true }).click();
+  const escolha = selecionadas.getByRole('combobox', { name: 'Estilo da legenda de Municípios', exact: true });
+  await expect(escolha).toBeVisible();
+  await expect(selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toHaveCount(0);
+  await escolha.selectOption('alternativo');
+  await expect(selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toBeVisible();
 });
 
 test('oferece metadados somente quando anunciados e resolve URL relativa', async ({ page }) => {
@@ -101,19 +205,21 @@ test('adiciona ao mapa e selecionadas, preserva ao trocar catálogo e evita dupl
 });
 
 test('selecionadas oferecem metadados, legenda padrão e remoção sincronizada', async ({ page }) => {
+  await page.route('https://servicos.example/capabilities', route => route.fulfill({ contentType: 'text/xml', body: xmlComLegenda.replace(/<LegendURL>.*?<\/LegendURL>/, '') }));
   await page.goto('/visualizador/ol');
   await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
   await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();
   await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
   const selecionadas = page.getByRole('region', { name: 'Camadas selecionadas', exact: true });
   await expect(selecionadas.getByRole('link', { name: 'Metadados de Municípios', exact: true })).toHaveAttribute('href', '/metadado?link=https%3A%2F%2Fservicos.example%2Fmetadados%2Fmunicipios');
+  const pedidoLegenda = page.waitForRequest(request => new URL(request.url()).searchParams.get('REQUEST') === 'GetLegendGraphic');
   await selecionadas.getByRole('button', { name: 'Legenda de Municípios', exact: true }).click();
   const legenda = selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true });
-  await expect(legenda).toHaveAttribute('src', /https:\/\/servicos\.example\/legenda\?/);
-  const legendaUrl = new URL(await legenda.getAttribute('src') ?? '');
+  const legendaUrl = new URL((await pedidoLegenda).url());
   expect(legendaUrl.searchParams.get('REQUEST')).toBe('GetLegendGraphic');
   expect(legendaUrl.searchParams.has('STYLE')).toBe(false);
-  await expect(selecionadas.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toBeVisible();
+  await expect(legenda).toHaveAttribute('src', /^blob:/);
+  await expect(legenda).toBeVisible();
   await selecionadas.getByRole('button', { name: 'Remover Municípios do mapa', exact: true }).click();
   await expect(selecionadas.getByText('Municípios', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true })).toBeEnabled();
@@ -185,5 +291,6 @@ test('solicita o estilo padrão sem presumir o primeiro estilo anunciado', async
   await page.getByRole('button', { name: 'Adicionar Municípios ao mapa', exact: true }).click();
   expect(new URL((await getMap).url()).searchParams.get('STYLES')).toBe('');
   await page.getByRole('button', { name: 'Legenda de Municípios', exact: true }).click();
-  await expect(page.getByText('Legenda não disponível.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Estilo da legenda de Municípios', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Legenda de Municípios', exact: true })).toHaveCount(0);
 });
