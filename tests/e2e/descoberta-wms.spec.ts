@@ -18,6 +18,7 @@ test('seleciona catálogo na lista única e lista somente ao clicar', async ({ p
   await page.goto('/visualizador/ol');
 
   await page.getByLabel('Catálogo').selectOption({ label: 'IBGE - CCAR' });
+  await expect(page.getByRole('textbox', { name: 'URL WMS GetCapabilities' })).toHaveValue('https://servicos.example/ccar?service=WMS&request=GetCapabilities');
   await expect(page.getByLabel('Instituição', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Municípios brasileiros', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Listar camadas', exact: true }).click();

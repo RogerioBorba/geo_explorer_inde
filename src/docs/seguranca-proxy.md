@@ -1,27 +1,33 @@
 # Avaliação de sobrecarga do proxy
 
-Avaliação do código em 6 de outubro de 2026. Não é um teste de carga em produção; o responsável confirmou que o ambiente de hospedagem ainda não foi definido. A quantidade de usuários também não foi dimensionada.
+## Incremento WFS de 07/10/2026
+
+O proxy admite WFS GetCapabilities, GetFeature e, desde a revisão visual de 08/12/2026, DescribeFeatureType. As duas últimas operações exigem TYPENAME/TYPENAMES não vazio; duplicações ou presença simultânea das duas grafias são recusadas. A autorização usa um conjunto separado de hosts, formado somente pelas URLs wfsGetCapabilities anunciadas na API adaptada INDE; autorização WMS ou de metadados não autoriza WFS. Operações de escrita continuam recusadas. As três contagens simultâneas do cliente não substituem os limites de frequência, concorrência, tamanho e tempo do servidor. Falhas ou HTTP 429 na contagem aparecem como quantidade indisponível, preservando descoberta e inclusão. Os controles de DNS público, protocolo, credenciais, redirecionamento, conteúdo e exceção TLS local continuam vigentes. Fluxo e limitações: [implementacao-wfs.md](implementacao-wfs.md).
+
+Avaliação iniciada em 6 de outubro de 2026 e atualizada em 7 de outubro de 2026. Não é um teste de carga em produção; o responsável confirmou que o ambiente de hospedagem ainda não foi definido. A quantidade de usuários também não foi dimensionada.
 
 ## Situação observada
 
 O navegador tenta o serviço diretamente; em falhas de rede, recorre a `/api/get`. A imagem WMS usa `ImageWMS`: não abre uma requisição por mosaico, mas deslocamento, zoom e camadas simultâneas podem gerar várias imagens. Pedidos substituídos são cancelados. O corpo completo fica em memória no transporte para que o prazo também cubra sua leitura.
 
-O proxy valida o destino consultando o catálogo adaptado em cada chamada. Hoje não há cache, fila, limitação por cliente nem teto global de conexões. Uma conexão tem prazo de 65 segundos, recebe no máximo 32 MiB e não segue redirecionamentos. A tentativa excepcional por certificado pode abrir uma segunda conexão sequencial, dentro do mesmo prazo, somente para uma instituição catalogada.
+O proxy valida o destino com o catálogo adaptado, mantido em cache por cinco minutos com uma única atualização simultânea por instância. Falha na atualização não mantém uma autorização expirada. Uma conexão tem prazo de 65 segundos, recebe no máximo 32 MiB e não segue redirecionamentos. A tentativa excepcional por certificado pode abrir uma segunda conexão sequencial, dentro do mesmo prazo, somente para uma instituição catalogada.
+
+O proxy aceita GetCapabilities, GetMap e GetLegendGraphic WMS, as leituras WFS descritas acima e leitura de metadados XML, inclusive GetRecordById em hosts de metadados catalogados. Destinos WMS usam hosts presentes nos campos de serviço do catálogo; metadados também podem usar os hosts de metadados catalogados. WCS e GetFeatureInfo não passam por esta rota nesta entrega. Respostas HTML, XHTML e SVG são convertidas em texto simples; todas as respostas externas recebem `Content-Security-Policy: sandbox` e `X-Content-Type-Options: nosniff`. XML, imagens e seus códigos HTTP são preservados. Isso protege a origem da aplicação mesmo quando um host catalogado publica conteúdo ativo em outro caminho.
 
 Vinte respostas simultâneas no limite representam **640 MiB de conteúdo**, antes das cópias de buffers e demais custos do servidor. Esse número é uma estimativa baseada no limite do código, não uma medição de memória. O prazo e o tamanho individual não evitam a sobrecarga acumulada.
 
-## Política inicial proposta
+## Política inicial implementada
 
-Os valores abaixo são uma hipótese para validação, não limites já implementados nem requisitos aprovados.
+Os valores abaixo são limites iniciais implementados por instância, ainda sujeitos a ajuste após a escolha da hospedagem e testes de carga. A identidade do cliente vem de `getClientAddress()` do adaptador SvelteKit; se indisponível, os pedidos compartilham a identidade conservadora `desconhecido`.
 
-| Controle | Ponto de partida | Finalidade |
-| --- | --- | --- |
-| Frequência por cliente | 60 pedidos por minuto, com pico de 10 | Conter repetição abusiva sem impedir navegação normal. |
-| Concorrência por cliente | 4 chamadas ativas | Evitar que um único cliente ocupe todo o proxy. |
-| Concorrência global por instância | 8 chamadas ativas | Conter memória e conexões; confirmar com a memória disponível na hospedagem. |
-| Concorrência por instituição | 4 chamadas ativas | Reduzir pressão sobre um mesmo servidor OGC. |
-| Cache de catálogo | 5 minutos e uma única atualização em curso | Evitar consultar a INDE a cada imagem; cache não substitui validação DNS de cada conexão. |
-| Recusa por limite | HTTP 429 com `Retry-After` | Permitir mensagem clara e nova tentativa sem fila ilimitada. |
+| Controle | Valor padrão | Variável de ambiente | Finalidade |
+| --- | --- | --- | --- |
+| Frequência por cliente | 60 pedidos por minuto, com pico de 10 | `PROXY_REQUISICOES_POR_MINUTO`, `PROXY_PICO` | Conter repetição abusiva sem impedir navegação normal. |
+| Concorrência por cliente | 4 chamadas ativas | `PROXY_SIMULTANEAS_CLIENTE` | Evitar que um único cliente ocupe todo o proxy. |
+| Concorrência global por instância | 8 chamadas ativas | `PROXY_SIMULTANEAS_GLOBAIS` | Conter memória e conexões; confirmar com a memória disponível na hospedagem. |
+| Concorrência por host | 4 chamadas ativas | `PROXY_SIMULTANEAS_HOST` | Reduzir pressão sobre um mesmo servidor OGC. |
+| Cache de catálogo | 5 minutos e uma única atualização em curso | — | Evitar consultar a INDE a cada imagem; cache não substitui validação DNS de cada conexão. |
+| Recusa por limite | HTTP 429 com `Retry-After` | — | Permitir mensagem clara e nova tentativa sem fila ilimitada. |
 
 O teto global deve considerar tamanho máximo de resposta, cópias de memória e orçamento da instância. Os valores sugeridos não garantem capacidade: com oito respostas de 32 MiB ainda existem 256 MiB de conteúdo antes das cópias. Para instâncias menores, reduzir concorrência ou tamanho, ou estudar transporte em fluxo com prazo durante todo o corpo.
 

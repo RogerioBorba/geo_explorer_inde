@@ -7,5 +7,8 @@
 </script>
 {#if camada.name}
   {#if camada.metadataURLs[0]?.href}<a href={urlDoMetadado(camada.metadataURLs[0].href)} target="_blank" rel="noopener noreferrer" aria-label={`Metadados de ${camada.title}`} title="Abrir metadados" class="rounded p-2 text-teal-800 hover:bg-teal-50"><BookOpen size={16} /></a>{/if}
-  <button class="rounded p-2 text-teal-800 hover:bg-teal-50 disabled:opacity-40" disabled={adicionada} aria-label={adicionada ? `${camada.title} já adicionada` : `Adicionar ${camada.title} ao mapa`} title="Adicionar ao mapa" onclick={() => adicionar(camada)}><Layers2 size={16} /></button>
+  <button class="rounded p-2 text-teal-800 hover:bg-teal-50 disabled:opacity-40" 
+  disabled={adicionada} 
+  aria-label={adicionada ? `${camada.title} já adicionada` : `Adicionar ${camada.title} ao mapa`} 
+  title="Adicionar ao mapa" onclick={() => adicionar(camada)}><Layers2 size={16} /></button>
 {/if}

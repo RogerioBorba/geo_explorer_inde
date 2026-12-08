@@ -65,6 +65,9 @@ Antes de concluir uma mudança de código, execute pelo menos `npm run check`. P
 - Não registre tokens, credenciais, conteúdo sensível ou respostas externas completas no console.
 - Preserve códigos HTTP e `Content-Type` relevantes ao repassar respostas externas.
 
+## Revisão
+
+Tenha um agente exclusivo de revisão para verificar se boas práticas de engenharia de software estão sendo adotadas.
 ## Testes e critérios de aceite
 
 - Trabalhe com testes antes da implementação: defina os cenários a partir dos critérios de aceite, escreva e execute os testes relevantes e confirme a falha esperada pela ausência do comportamento antes de implementar. Depois, implemente e execute novamente para confirmar a aprovação; falhas de infraestrutura não contam como falha esperada do comportamento.
@@ -78,8 +81,7 @@ Antes de concluir uma mudança de código, execute pelo menos `npm run check`. P
 
 ## Escopo e manutenção
 
-- Evolua o produto de forma incremental. O escopo atual é exclusivamente o visualizador WMS. WFS será tratado em uma etapa posterior e WCS é uma possibilidade futura; não implemente nem exponha essas funcionalidades na entrega atual. A existência de código desses protocolos não constitui autorização para integrá-los.
-
+- Evolua o produto de forma incremental. 
 - Na próxima entrega, use uma lista única de catálogos da rota `/api/inde/catalogos-servicos/ibge`, preservando o desdobramento do IBGE por departamento e as demais instituições. GetCapabilities é acionado pelo botão “Listar camadas”, não pela seleção isolada.
 - O desdobramento por departamento é exclusivo do IBGE; não crie subdivisões adicionais para as demais instituições.
 - Mantenha camadas selecionadas em uma única lista reativa compartilhada entre componentes, com tipo explícito WMS nesta etapa; sincronize inclusão e remoção com o mapa. O menu principal oferece somente Home e Visualizador. GetFeatureInfo permanece para um incremento posterior.

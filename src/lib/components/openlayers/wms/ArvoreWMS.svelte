@@ -16,7 +16,7 @@
     </GrupoCamadasWMS>
   {:else if camada.name}
     <article class="flex items-center gap-2 border-b border-slate-100 py-2">
-      <h2 class="min-w-0 flex-1 break-words text-sm text-slate-800" title={camada.abstract || camada.name}>{camada.title}</h2>
+      <h2 class="min-w-0 flex-1 break-words text-xs text-slate-800" title={camada.abstract || camada.name}>{camada.title}</h2>
       <AcoesCamadaWMS {camada} {adicionar} adicionada={adicionada(camada.name)} />
     </article>
   {/if}

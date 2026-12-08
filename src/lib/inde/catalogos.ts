@@ -5,6 +5,15 @@ export interface CatalogoWMS {
   capabilitiesUrl: string;
 }
 
+export function catalogosWFS(data: unknown): CatalogoWMS[] {
+  if (!Array.isArray(data)) throw new Error('A lista de catálogos recebida é inválida.');
+  return catalogosWMS(data.map(item => {
+    if (!item || typeof item !== 'object') return item;
+    const entry = item as Record<string, unknown>;
+    return { ...entry, wmsAvailable: entry.wfsAvailable, wmsGetCapabilities: entry.wfsGetCapabilities };
+  }));
+}
+
 export function catalogosWMS(data: unknown): CatalogoWMS[] {
   if (!Array.isArray(data)) throw new Error('A lista de catálogos recebida é inválida.');
   return data.flatMap((item: unknown, index) => {
