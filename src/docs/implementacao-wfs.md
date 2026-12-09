@@ -1,5 +1,9 @@
 # Implementação do visualizador WFS
 
+## Consulta local por ponto aprovada em 09/12/2026
+
+O botão de informação no canto superior direito do mapa ativa a consulta WMS/WFS. No WFS, o clique identifica feições já carregadas com tolerância de seis pixels e mostra identificador e atributos alfanuméricos, sem a geometria e sem novo GetFeature. Pontos, linhas, polígonos e sobreposições são detectados em VectorLayer e VectorImageLayer. Os resultados indicam camada e origem e informam que a consulta é local: filtros, limites, carga pendente ou parcial restringem os dados consultáveis. O modo e os resultados são locais ao componente, fora de `shared`. Detalhes na [arquitetura](architecture.md#consulta-de-informações-wms-e-wfs).
+
 ## Escopo autorizado em 07/10/2026
 
 O responsável solicitou o mesmo percurso do WMS: escolher catálogo da instituição, escolher um FeatureType, adicionar ao mapa e apresentar na lista compartilhada Camadas selecionadas. Solicitou também quantidade de feições ao final de cada título e spinner individual durante a consulta GetFeature de contagem. R19–R22 no PRD registram esse incremento. WCS, edição, download e consulta WMS por ponto não foram incluídos.
@@ -28,10 +32,10 @@ Trocar catálogo cancela descoberta e contagens antigas; recolher o painel prese
 | `src/lib/inde/catalogos.ts` | Adaptação dos registros WFS da API existente. |
 | `src/lib/ogc/wfs/descoberta.ts` | Validação XML, parsing por localName independente de prefixo, endpoint GET, versões, formatos, URLs GetFeature, total e título. |
 | `src/lib/components/openlayers/wfs/DescobertaWFS.svelte` | Seleção, busca, fila de contagens, spinner, cancelamento e inclusão. |
-| `src/lib/shared/openlayers/selecionadas.ts` | Identidade, deduplicação, inclusão e atualização do total. |
+| `src/lib/camadas/selecionadas.ts` | Identidade, deduplicação, inclusão e atualização do total. |
 | `src/lib/components/openlayers/map/MapaExplorador.svelte` | Ciclo de vida, reconciliação, estilo e avisos do mapa. |
 | `src/lib/components/openlayers/map/carregadores.ts` | GetFeature e conversão GeoJSON/GML para EPSG:3857; carga e descarte de imagens WMS. |
-| `src/lib/shared/openlayers/camadas.ts` | Contratos de seleção WMS/WFS sem instâncias OpenLayers. |
+| `src/lib/types/camadas.ts` | Contratos de seleção WMS/WFS sem instâncias OpenLayers. |
 | `src/lib/components/openlayers/selectLayers/CamadaSelecionada.svelte` | Apresentação comum WMS/WFS e remoção. |
 | `src/lib/request/proxyControles.ts` e `src/routes/api/get/+server.ts` | Autorização de operações de leitura e hosts WFS catalogados. |
 
@@ -77,7 +81,7 @@ A base técnica de COUNT/STARTINDEX e as diferenças entre versões estão na [d
 
 ## Renderização de camadas volumosas aprovada em 08/12/2026
 
-R27 usa **VectorImageLayer a partir de 3.000 feições**, conforme limite solicitado pelo responsável. O limiar fica em `LIMIAR_CAMADA_VOLUMOSA`, em `shared/openlayers/renderizacao.ts`. A quantidade anunciada orienta a criação inicial; se estiver ausente ou chegar depois, o total recebido também pode promover a camada. Menores volumes permanecem em VectorLayer. A promoção preserva a mesma VectorSource, as geometrias, o estilo atual, o zIndex e o progresso, sem GetFeature adicional. A camada anterior é descartada sem apagar a fonte; a remoção final libera a camada substituta e sua fonte.
+R27 usa **VectorImageLayer a partir de 3.000 feições**, conforme limite solicitado pelo responsável. O limiar fica em `LIMIAR_CAMADA_VOLUMOSA`, em `components/openlayers/map/renderizacao.ts`. A quantidade anunciada orienta a criação inicial; se estiver ausente ou chegar depois, o total recebido também pode promover a camada. Menores volumes permanecem em VectorLayer. A promoção preserva a mesma VectorSource, as geometrias, o estilo atual, o zIndex e o progresso, sem GetFeature adicional. A camada anterior é descartada sem apagar a fonte; a remoção final libera a camada substituta e sua fonte.
 
 Usa-se `imageRatio: 1`, mantendo os demais padrões e a ordem de desenho. Não se aplica o antigo `renderMode: 'image'`, que não pertence às opções de VectorLayer no OpenLayers 10.10.0 instalado. Atualizações de estilo funcionam nos dois tipos de camada. A imagem é escalada durante a animação do zoom, podendo perder nitidez temporária; pontos e textos também acompanham a rotação da imagem. O benefício esperado é na navegação, sem redução de download, parsing ou memória das feições.
 

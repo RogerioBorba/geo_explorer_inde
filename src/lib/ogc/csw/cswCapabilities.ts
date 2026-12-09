@@ -116,8 +116,8 @@ export function parseCSWCapabilities(xmlString: string): ICSWCapabilities {
   const parser = new DOMParser();
   const xml = parser.parseFromString(xmlString, "application/xml");
 
-  const getText = (el: Element | null) => el?.textContent?.trim() ?? "";
-  const getAttr = (el: Element | null, attr: string) => el?.getAttribute(attr) ?? undefined;
+  const getText = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
+  const getAttr = (el: Element | null | undefined, attr: string) => el?.getAttribute(attr) ?? undefined;
 
   // version do CSW
   const cswRoot = xml.documentElement;

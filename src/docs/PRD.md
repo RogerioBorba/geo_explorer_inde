@@ -1,8 +1,25 @@
 # PRD — Geo_Explorer_INDE
 
+## Preparação de segurança para Vercel aprovada em 09/12/2026
+
+Preparar a implantação no Vercel com runtime Node.js 24, adaptador específico e dependências sem os alertas conhecidos na revisão. Preservar os contratos de catálogo, o desdobramento exclusivo do IBGE e a consulta explícita de capacidades. Aplicar cache com atualização compartilhada, expiração sem uso de dados antigos após falha, limites de frequência e concorrência e leitura limitada dos catálogos. Corrigir a expiração de clientes no limitador. Limitar respostas do proxy a 4 MiB, abaixo do teto de resposta não transmitida em fluxo das Functions, e leitura direta no navegador a 32 MiB. Respostas maiores devem falhar de forma controlada, sem ampliar autorização de destinos ou desativar TLS globalmente.
+
+Adicionar CSP compatível com OpenLayers e serviços OGC HTTP(S), proteção contra enquadramento, detecção de MIME e permissões desnecessárias; links de recursos dos metadados devem aceitar somente HTTP(S) sem credenciais. A exceção TLS localizada já aprovada permanece. Registrar procedimentos, evidências e limites operacionais em `deployment.md`. Aceitação: regressão da recuperação após 10 mil clientes; catálogo concorrente com uma atualização, erro, expiração e excesso de tamanho; bloqueio de links inseguros; cabeçalhos e fluxos WMS/WFS no navegador; `npm test`, `npm run check`, `npm run build` e auditoria de dependências. A publicação e as regras distribuídas do Firewall do Vercel exigem validação no projeto real, sem afirmar que limites por instância são globais.
+
+## Consulta de informações por ponto aprovada em 09/12/2026
+
+Esta aprovação incorpora GetFeatureInfo ao escopo atual e substitui as menções anteriores dessa operação como futura. As demais propostas continuam pendentes.
+
+- R29. Oferecer botão de informação no canto superior direito do mapa, com nome acessível e estado pressionado, para ativar/desativar a consulta. Ativo, o próximo clique consulta as camadas selecionadas; a navegação do mapa continua disponível. Mostrar instrução de uso e painel de resultados por camada, protocolo e origem, com uma tabela por camada, atributos nos cabeçalhos das colunas e uma linha de valores por feição, carregamento, ausência de resultados e falha localizada. As tabelas devem ter cabeçalhos acessíveis e rolagem horizontal por toque ou teclado quando as colunas excederem a largura disponível. Campos ausentes aparecem como “—”, sem deslocar valores de outras colunas.
+- R30. Para WMS, usar GetFeatureInfo somente quando anunciado e a camada tiver queryable verdadeiro, inclusive por herança. Respeitar endpoint GET, versão, projeção, estilo e INFO_FORMAT anunciado. Aceitar JSON, XML/GML, HTML e texto como dados; nunca executar conteúdo externo. Camadas não consultáveis ou com formato incompatível devem informar essa limitação. Usar transporte e proxy existentes, autorizando a operação somente para hosts WMS já catalogados.
+- R31. Para WFS, identificar no ponto clicado as feições vetoriais presentes no mapa e apresentar seus atributos e identificador, excluindo a geometria. Funcionar com VectorLayer e VectorImageLayer, pontos, linhas, polígonos e feições sobrepostas. Não emitir GetFeature adicional; a consulta é limitada às feições carregadas, inclusive em visualizações parciais ou ainda carregando.
+- R32. Um novo clique substitui a consulta anterior. Desativar o modo, fechar o painel, remover/reordenar camadas ou sair da tela cancela a consulta pendente e descarta resultados antigos. Erros e consultas vazias preservam as camadas no mapa. Exibir resultados com escape, sem HTML executável, e permitir fechar o painel e operar o botão por teclado em desktop e celular.
+
+Aceitação: fixtures determinísticas cobrem WMS 1.1.1/1.3.0, herança de queryable e ausência de suporte; parâmetros de ponto/projeção e formato anunciado; respostas JSON/XML/HTML/texto, vazias, malformadas e exceções OGC; falha HTTP e cancelamento; WFS local com sobreposição, geometria omitida e renderizador de grande volume; ausência de nova consulta WFS; uso do botão, fechamento e layout móvel. O proxy mantém DNS público, allowlist, limites, TLS localizado e bloqueio de redirecionamentos.
+
 ## Incremento WFS aprovado em 07/10/2026
 
-Esta decisão substitui as restrições a WFS como etapa futura neste documento: o visualizador passa a integrar WMS e WFS. WCS, edição, download e GetFeatureInfo continuam fora do escopo.
+Esta decisão substitui as restrições a WFS como etapa futura neste documento: o visualizador passa a integrar WMS e WFS. WCS, edição e download continuam fora do escopo; a consulta GetFeatureInfo foi aprovada em 09/12/2026.
 
 - R19. Oferecer seção WFS expansível com escolha de catálogo da mesma API adaptada da INDE, preservando instituição e departamentos exclusivos do IBGE. Selecionar catálogo não consulta GetCapabilities; o botão “Listar feições” inicia a descoberta. Permitir URL pública manual e busca por título ou nome.
 - R20. Adicionar o FeatureType escolhido ao mapa vetorial OpenLayers e à mesma lista reativa de Camadas selecionadas usada pelo WMS. Manter origem, impedir duplicatas por serviço e nome, preservar seleção ao trocar catálogo e sincronizar remoção.
@@ -39,7 +56,7 @@ O Geo_Explorer_INDE é uma aplicação web para facilitar a descoberta, consulta
 
 A aplicação atua como um agregador de endereços de serviços e um cliente de exploração no navegador. Os dados e serviços permanecem sob responsabilidade das instituições publicadoras. A interface deve atender tanto pessoas sem conhecimento de geoprocessamento quanto profissionais que precisam consultar detalhes técnicos.
 
-A próxima entrega permite escolher diretamente um catálogo em uma lista única, clicar em “Listar camadas”, buscar dentro dele e adicionar camadas ao mapa e à lista compartilhada de selecionadas. O OpenLayers permanece como cliente cartográfico. O catálogo adaptado existente preserva as subdivisões dos serviços do IBGE. Consulta por clique via GetFeatureInfo será um incremento posterior.
+A próxima entrega permite escolher diretamente um catálogo em uma lista única, clicar em “Listar camadas”, buscar dentro dele e adicionar camadas ao mapa e à lista compartilhada de selecionadas. O OpenLayers permanece como cliente cartográfico. O catálogo adaptado existente preserva as subdivisões dos serviços do IBGE. Consulta por clique WMS/WFS foi aprovada em 09/12/2026, conforme os requisitos de consulta de informações por ponto.
 
 ## Objetivos e impacto
 
@@ -65,7 +82,7 @@ O impacto esperado é reduzir o esforço necessário para passar da descoberta d
 
 | Área | Tratamento neste produto |
 | --- | --- |
-| WMS | Próxima entrega: descoberta, busca por catálogo, inclusão no mapa, lista compartilhada, acesso a metadados e legenda. GetFeatureInfo fica para depois. |
+| WMS | Próxima entrega: descoberta, busca por catálogo, inclusão no mapa, lista compartilhada, acesso a metadados e legenda. Consulta por ponto com GetFeatureInfo quando suportado. |
 | WFS | Incremento aprovado: descoberta, contagem com spinner, inclusão vetorial e lista compartilhada conforme R19–R22. |
 | WCS | Possibilidade futura, sem compromisso de implementação. |
 | Metadados ISO associados a WMS | Leitura amigável dos registros interpretáveis anunciados em MetadataURL pela rota `/metadado`. |
@@ -81,7 +98,7 @@ O texto de referência do projeto DBDG INDE contribui com a visão de descoberta
 
 **Autoridade de produto:** requisitos da conversa com o responsável pelo projeto. Este documento cobre o visualizador WMS e o incremento WFS aprovado em R19–R22. Outros protocolos pertencem a etapas futuras.
 
-**Pontos em aberto para incrementos posteriores:** visibilidade, transparência, enquadramento por extensão e comportamento da consulta por ponto. A ordem de sobreposição foi aprovada em 08/12/2026. Não bloqueiam a próxima entrega.
+**Pontos em aberto para incrementos posteriores:** visibilidade, transparência e enquadramento por extensão. A ordem de sobreposição foi aprovada em 08/12/2026. Não bloqueiam a próxima entrega.
 
 ## Requisitos de produto
 
@@ -105,7 +122,7 @@ Analistas de geoinformação e pesquisadores são exemplos de A2: desejam encont
 - Usar uma lista única de catálogos, identificados pela instituição e subdivisão. Não exigir uma seleção anterior de instituição. Executar GetCapabilities somente ao clicar em “Listar camadas”, após escolher o catálogo.
 - Usar `/api/inde/catalogos-servicos/ibge`, a API adaptada existente da INDE que desdobra o IBGE por departamento e mantém as demais instituições. Não substituir essa fonte pela rota de catálogo geral sem adaptação.
 - Diferenciar por departamento somente o IBGE; apresentar os catálogos das demais instituições conforme fornecidos pela INDE, sem criar subdivisões adicionais.
-- Contemplar GetCapabilities, GetMap e legenda na próxima entrega; reservar GetFeatureInfo para um incremento posterior.
+- Contemplar GetCapabilities, GetMap, legenda e GetFeatureInfo quando anunciado para camada consultável.
 - Usar uma lista compacta com título e ações por camada; manter uma seção própria de camadas selecionadas.
 - Manter a lista de selecionadas em estado reativo compartilhado do Svelte, com tipo explícito WMS ou WFS.
 - Oferecer página inicial com menu horizontal Geo_Explorer_INDE e somente Home e Visualizador; no visualizador, usar navegação no painel lateral.
@@ -122,8 +139,8 @@ Analistas de geoinformação e pesquisadores são exemplos de A2: desejam encont
 - R5. Oferecer um botão de inclusão ao lado do nome de cada camada exibível. Ao clicar, adicioná-la ao mapa por GetMap e à lista compartilhada de camadas selecionadas, mantendo essas duas representações sincronizadas.
 - R6. Identificar as camadas exibidas pelo título, instituição e catálogo de origem.
 - R7. Permitir visualizar a legenda pelo GetLegendGraphic anunciado ou pela LegendURL do estilo da camada. Identificar o estilo da legenda anunciada e solicitar escolha quando houver várias; não presumir que a ordem dos estilos define o padrão do mapa. Informar quando a legenda não estiver disponível.
-- R8. Em incremento posterior, permitir consultar informações alfanuméricas por clique no mapa via GetFeatureInfo, quando suportado e a camada for consultável.
-- R9. Em incremento posterior, distinguir estados e falhas da consulta por ponto, sem impedir a visualização do mapa.
+- R8. Permitir consultar informações alfanuméricas por clique no mapa via GetFeatureInfo, quando suportado e a camada for consultável.
+- R9. Distinguir estados e falhas da consulta por ponto, sem impedir a visualização do mapa.
 - R10. Apresentar detalhes técnicos sob demanda, incluindo nome da camada e endereço do serviço; a navegação atual usa rótulos como “Camadas”, “Metadados” e “Legenda”.
 - R11. Manter as camadas selecionadas ao trocar o catálogo de descoberta, permitindo combinar camadas WMS de catálogos diferentes.
 - R15. Quando MetadataURL/OnlineResource anunciar um endereço utilizável, abrir `/metadado` em nova aba a partir da descoberta ou da lista de selecionadas. A página apresenta o registro ISO interpretável por `MetadataViewer.svelte`; em caso de falha ou formato não interpretável, informa o problema e oferece acesso ao endereço original. Sem endereço utilizável, não exibir a ação.
@@ -137,7 +154,7 @@ Os requisitos abaixo completam o uso cotidiano do mapa, mas ainda precisam de co
 
 - R12. A ordenação da lista e da sobreposição foi aprovada em 08/12/2026. Mostrar e ocultar camadas e ajustar transparência permanecem propostas para incremento posterior. A remoção já pertence ao escopo confirmado de R16.
 - R13. Oferecer navegação de mapa com zoom e deslocamento, além de enquadrar uma camada quando sua extensão geográfica estiver disponível.
-- R14. Na consulta por clique, usar uma camada ativa escolhida pelo usuário; manter o resultado identificado pela camada e pelo ponto consultado.
+- R14. A proposta de camada ativa foi substituída em 09/12/2026: consultar as camadas selecionadas, com resultados agrupados por camada e origem, conforme R29–R32.
 
 ### Fluxo principal
 
@@ -168,8 +185,8 @@ Os cenários de aceitação relevantes devem orientar testes escritos e executad
 - AE2. **Cobre R4.** Se GetCapabilities falhar, a interface identifica o catálogo com problema e oferece nova tentativa, sem apresentar a falha como lista vazia.
 - AE3. **Cobre R5–R6, R16.** Ao clicar em adicionar, o mapa exibe a representação recebida e a lista compartilhada mostra a mesma camada com título e origem. Removê-la retira ambas as representações.
 - AE4. **Cobre R7.** A LegendURL anunciada no estilo da camada tem prioridade, com identificação do estilo e escolha quando houver mais de uma. Sem LegendURL utilizável, a legenda é solicitada pela operação GetLegendGraphic sem STYLE, quando disponível. Se não houver legenda, a interface informa a ausência e mantém o mapa utilizável.
-- AE5. **Posterior; cobre R8–R9.** Uma camada não consultável pode ser visualizada, mas não oferece consulta de atributos.
-- AE6. **Posterior; cobre R8–R9.** Consulta vazia e falha de comunicação produzem mensagens distintas.
+- AE5. **Cobre R8–R9.** Uma camada não consultável pode ser visualizada, mas não oferece consulta de atributos.
+- AE6. **Cobre R8–R9.** Consulta vazia e falha de comunicação produzem mensagens distintas.
 - AE7. **Cobre R10.** O usuário consegue encontrar, adicionar e explorar uma camada sem preencher manualmente uma URL ou conhecer nomes de operações OGC.
 - AE8. **Cobre R11, R16.** Trocar de catálogo mantém as camadas já selecionadas no mapa e na lista compartilhada.
 - AE9. **Cobre R15, R18.** Camada com MetadataURL utilizável abre `/metadado` na descoberta e nas selecionadas; o registro interpretável aparece de forma legível e um registro inválido mostra uma falha recuperável. Sem endereço, a ação não é oferecida.
@@ -178,7 +195,7 @@ Os cenários de aceitação relevantes devem orientar testes escritos e executad
 
 ### Limites da primeira entrega
 
-A descoberta usa uma lista única de catálogos e listagem explícita por botão, com WFS aprovado em R19–R22. GetFeatureInfo, busca global entre instituições, visualizadores WCS/CSW, download de dados, edição de feições e análises espaciais ficam fora da entrega. Contas, persistência de mapas e compartilhamento de mapas entre usuários não integram o escopo; o estado compartilhado entre componentes de R16 é obrigatório e não equivale a esse compartilhamento externo.
+A descoberta usa uma lista única de catálogos e listagem explícita por botão, com WFS aprovado em R19–R22. Busca global entre instituições, visualizadores WCS/CSW, download de dados, edição de feições e análises espaciais ficam fora da entrega. Contas, persistência de mapas e compartilhamento de mapas entre usuários não integram o escopo; o estado compartilhado entre componentes de R16 é obrigatório e não equivale a esse compartilhamento externo.
 
 Também ficam fora desta entrega monitoramento de saúde dos nós, varredura de links, diagnóstico de registros CSW, validação de esquemas, estatísticas de palavras-chave, busca espacial global de catálogos por BBOX e exportação de inventários ou relatórios CSV/PDF. Essa exclusão não se aplica à consulta de feições WFS por BBOX aprovada em R28. O produto atual é de leitura e consulta, sem autenticação, controle de permissões ou banco de dados próprio como requisito. Não há garantia de disponibilidade nem responsabilidade pela correção dos serviços de terceiros. O modelo de persistência de futuras funcionalidades será decidido quando seu escopo for definido.
 
@@ -194,9 +211,9 @@ A avaliação em `src/docs/seguranca-proxy.md` registra limites atuais de transp
 
 ### Questões em aberto
 
-**Para incrementos posteriores:** visibilidade e transparência de R12, R13–R14 e a escolha de camada ativa versus todas as visíveis em GetFeatureInfo. A ordenação de R12 está aprovada. Essas questões não bloqueiam a próxima entrega.
+**Para incrementos posteriores:** visibilidade e transparência de R12 e enquadramento por extensão de R13. A ordenação de R12 está aprovada. Essas questões não bloqueiam a próxima entrega.
 
-**Resolver na implementação planejada:** compatibilidade de versões e projeções WMS, tratamento de respostas externas, acesso aos serviços e consolidação dos componentes existentes, conforme `src/docs/implementacao-wms.md`. Formatos e comportamento de GetFeatureInfo serão tratados somente no incremento posterior dessa operação. Verificar os endpoints reais e seu comportamento; testes com respostas simuladas não comprovam sua disponibilidade.
+**Resolver na implementação planejada:** compatibilidade de versões e projeções WMS, tratamento de respostas externas, acesso aos serviços e consolidação dos componentes existentes, conforme `src/docs/implementacao-wms.md`. Formatos e comportamento de GetFeatureInfo seguem os requisitos aprovados de consulta por ponto. Verificar os endpoints reais e seu comportamento; testes com respostas simuladas não comprovam sua disponibilidade.
 
 ### Referências
 

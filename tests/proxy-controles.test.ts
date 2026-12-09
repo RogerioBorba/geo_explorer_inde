@@ -25,6 +25,17 @@ test('permite descoberta e leitura WFS, rejeitando escrita e parâmetros ambígu
   }
 });
 
+test('GetFeatureInfo exige camadas, consulta e formato explícitos sem parâmetros ambíguos', () => {
+  const base = 'https://dados.example/ows?service=WMS&request=GetFeatureInfo&layers=a&query_layers=a&info_format=application/json';
+  assert.equal(classificarPedido(new URL(base), '*/*'), 'wms');
+  for (const extra of ['&QUERY_LAYERS=b', '&INFO_FORMAT=text/html', '&LAYERS=b']) assert.equal(classificarPedido(new URL(base + extra), '*/*'), null);
+  for (const param of ['layers', 'query_layers', 'info_format']) {
+    const url = new URL(base); url.searchParams.delete(param);
+    assert.equal(classificarPedido(url, '*/*'), null);
+  }
+  assert.equal(classificarPedido(new URL(base.replace('query_layers=a', 'query_layers=b')), '*/*'), null);
+});
+
 test('DescribeFeatureType é leitura WFS com tipo explícito e sem ambiguidade', () => {
   assert.equal(classificarPedido(new URL('https://dados.example/ows?service=WFS&request=DescribeFeatureType&typeNames=dados:rios'), '*/*'), 'wfs');
   for (const query of ['request=DescribeFeatureType', 'request=DescribeFeatureType&typeNames=', 'request=DescribeFeatureType&typeNames=a&TYPENAMES=b', 'request=DescribeFeatureType&typeName=a&typeNames=b', 'request=Transaction&typeNames=a']) {
@@ -80,6 +91,21 @@ test('limita pico, concorrência e libera vagas após sucesso ou falha', () => {
   assert.ok(denied.retryAfterSeconds >= 1);
   now = 1000;
   const next = limiter.admitir('cliente-a', 'host-a');
+  assert.equal(next.aceito, true);
+  if (next.aceito) next.liberar();
+});
+
+test('recupera admissão de novos clientes após expirar dez mil identidades', () => {
+  let now = 0;
+  const limiter = criarLimitadorProxy({ requisicoesPorMinuto: 60, pico: 2, simultaneasCliente: 1, simultaneasGlobais: 2, simultaneasHost: 2 }, () => now);
+  for (let i = 0; i < 10000; i++) {
+    const admitted = limiter.admitir(`cliente-${i}`, 'host');
+    assert.equal(admitted.aceito, true);
+    if (admitted.aceito) admitted.liberar();
+  }
+  assert.equal(limiter.admitir('novo', 'host').aceito, false);
+  now = 120000;
+  const next = limiter.admitir('novo', 'host');
   assert.equal(next.aceito, true);
   if (next.aceito) next.liberar();
 });

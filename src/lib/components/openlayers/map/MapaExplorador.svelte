@@ -9,13 +9,14 @@
   import VectorSource from 'ol/source/Vector';
   import type BaseLayer from 'ol/layer/Base';
   import { layerManager, mapper_ol } from '#lib/shared/openlayers/shared.svelte';
-  import { removerCamada, atualizarCarregamentoWFS, atualizarProgressoWFS } from '#lib/shared/openlayers/selecionadas';
+  import { removerCamada, atualizarCarregamentoWFS, atualizarProgressoWFS } from '#lib/camadas/selecionadas';
   import ProgressoWFS from '../selectLayers/ProgressoWFS.svelte';
-  import type { CamadaWFS } from '#lib/shared/openlayers/camadas';
+  import ConsultaInformacoes from './ConsultaInformacoes.svelte';
+  import type { CamadaWFS } from '#lib/types/camadas';
   import { carregarFeicoesWFS, criarCamadaWMS } from './carregadores';
   import { criarEstiloVetorial } from '../estiloVetorial';
-  import type { EstiloVetorial } from '#lib/shared/estiloVetorial';
-  import { camadaVolumosa } from '#lib/shared/openlayers/renderizacao';
+  import type { EstiloVetorial } from '#lib/camadas/estiloVetorial';
+  import { camadaVolumosa } from '#lib/components/openlayers/map/renderizacao';
   import { criarCamadaVetorial, ehCamadaVetorial } from './renderizacaoVetorial';
   import 'ol/ol.css';
 
@@ -148,7 +149,8 @@
 </script>
 
 <div bind:this={target} class="h-full min-h-80 w-full" role="region" aria-label="Mapa do Brasil"></div>
+<ConsultaInformacoes mapa={map} camadas={layers} />
 {#if Object.keys(falhas).length}<div role="alert" class="absolute bottom-8 left-3 right-3 rounded bg-white/95 p-3 text-sm text-red-800 shadow">{Object.values(falhas).join(' ')}</div>{/if}
 <p role="status" class="sr-only">{Object.values(carregadas).join(' ')}</p>
-{#if carregandoWFS.length}<div class="absolute right-3 top-3 max-h-[40vh] max-w-[min(320px,90%)] overflow-auto rounded bg-white/95 p-3 text-sm text-teal-900 shadow"><p role="status">Carregando feições…</p>{#each carregandoWFS as entry (entry.id)}<p class="mt-2 break-words text-xs font-medium">{entry.title}</p><ProgressoWFS titulo={entry.title} recebidas={entry.wfs.recebidas} total={entry.wfs.quantidade} carregando={entry.wfs.carregando} noMapa />{/each}</div>{/if}
+{#if carregandoWFS.length}<div class="absolute bottom-32 right-3 max-h-[30vh] max-w-[min(320px,90%)] overflow-auto rounded bg-white/95 p-3 text-sm text-teal-900 shadow"><p role="status">Carregando feições…</p>{#each carregandoWFS as entry (entry.id)}<p class="mt-2 break-words text-xs font-medium">{entry.title}</p><ProgressoWFS titulo={entry.title} recebidas={entry.wfs.recebidas} total={entry.wfs.quantidade} carregando={entry.wfs.carregando} noMapa />{/each}</div>{/if}
 {#if parciais.length}<p role="status" class="absolute bottom-20 left-3 right-3 rounded bg-white/95 p-3 text-sm text-amber-900 shadow">{parciais.join(' ')}</p>{/if}

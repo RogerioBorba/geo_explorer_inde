@@ -4,7 +4,7 @@
     import type {IWMSCapabilities, IWMSLayer, IWMSLayerStats} from '$lib/ogc/wms/wmsCapabilities';
     import { counterWMS } from '$lib/shared/ogc/wms/shared.svelte';
     import type { OGCProcessRecord } from '$lib/ogc/commom/OGCRecord';
-    import { Spinner } from "flowbite-svelte";
+    import { LoaderCircle } from '@lucide/svelte';
     import { fade } from 'svelte/transition'
     import { onMount } from 'svelte';
     import { get } from "$lib/request/get";
@@ -40,7 +40,6 @@
             }
             
             const tempo = new Date().getTime();
-            console.log("link wms: " + objIdDescricaoIri.iri);
             const res = await get(objIdDescricaoIri.iri, { timeout: 60000 });
             const xmlText = await res.text();
             wmsCapabilities = iWMSCapabilities(xmlText);
@@ -65,10 +64,8 @@
                 };
                 //upsertRecord(record);
                 onRecordCreated?.(record);
-        } catch (error: any) {
-            console.log("Erro na chamada da requisição")
-            console.log(error, error.statusText, error.status)
-            requestGetRecordsTextOrError = `ERRO na requisição:  ${objIdDescricaoIri.iri} . ${error.status} - ${error.statusText}. Contate o responsável.`
+        } catch {
+            requestGetRecordsTextOrError = 'Não foi possível consultar o serviço WMS. Contate o responsável.';
             bgColor =  'bg-red-200'
             spinHidden = 'hidden'
             spinMessage = `processado com erro`
@@ -106,7 +103,7 @@
         onclick ={linkClicked}>Mais detalhes</button>
         <!-- <a class="text-xs text-blue-500 underline underline-offset-4 uppercase" href="{metadadoAssociado()}">{metadadoText}</a> -->
         <div class="bg-slate-300 text-slate-600 rounded-md text-center p-1">
-            <Spinner class="{spinHidden} mr-3" size="4" color="red" />
+            <LoaderCircle class="{spinHidden} mr-3 inline size-4 animate-spin" aria-hidden="true" />
             {spinMessage}
             
         </div>

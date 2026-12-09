@@ -33,7 +33,8 @@ Antes de concluir uma mudança de código, execute pelo menos `npm run check`. P
 - `src/lib/metadata/`: parsing e modelos de metadados ISO 19115.
 - `src/lib/inde/`: integrações e adaptações dos catálogos/geosserviços da INDE.
 - `src/lib/request/`: comunicação HTTP compartilhada.
-- `src/lib/shared/`: estado reativo compartilhado e integrações reutilizadas por várias telas.
+- `src/lib/shared/`: somente objetos de estado reativo global (Universal reactivity), definidos em módulos `.svelte.ts`. Funções puras, constantes, contratos e ações que alteram esses objetos ficam fora dessa pasta, organizados pela responsabilidade.
+- `src/lib/camadas/`: ações da seleção e regras de camadas independentes do renderizador, incluindo ordenação e configuração de estilo.
 - `src/lib/types/`: contratos de domínio compartilhados.
 - `tests/`: testes unitários, preferencialmente próximos ao comportamento puro extraído de componentes.
 
@@ -43,7 +44,7 @@ Antes de concluir uma mudança de código, execute pelo menos `npm run check`. P
 - Use o alias `#lib` para imports internos quando ele tornar a dependência mais clara.
 - Em Svelte, prefira os recursos idiomáticos do Svelte 5, incluindo runes (`$state`, `$derived` e `$effect`) quando houver estado reativo.
 - Mantenha componentes pequenos e coesos. Extraia parsing, filtragem, transformação e construção de URLs para módulos TypeScript testáveis.
-- Não duplique regras no OpenLayers. Coloque comportamento independente do renderizador em módulos compartilhados.
+- Não duplique regras no OpenLayers. Coloque comportamento independente do renderizador em módulos de domínio reutilizáveis; reutilização por vários componentes não justifica colocá-lo em `src/lib/shared/`.
 - Preserve a separação entre apresentação, estado, domínio OGC e transporte HTTP.
 - Use Tailwind CSS de forma consistente com as telas existentes e transforme padrões visuais repetidos em componentes.
 - Mantenha nomes do domínio OGC quando forem termos normativos (`GetCapabilities`, `FeatureType`, `BBOX`, CRS etc.).
@@ -71,7 +72,7 @@ Tenha um agente exclusivo de revisão para verificar se boas práticas de engenh
 ## Testes e critérios de aceite
 
 - Trabalhe com testes antes da implementação: defina os cenários a partir dos critérios de aceite, escreva e execute os testes relevantes e confirme a falha esperada pela ausência do comportamento antes de implementar. Depois, implemente e execute novamente para confirmar a aprovação; falhas de infraestrutura não contam como falha esperada do comportamento.
-- Use Playwright para testes de ponta a ponta dos fluxos de interface quando adequado, incluindo escolha de catálogo, busca, adição de camada e legenda; teste consulta por ponto quando esse incremento for aprovado. Intercepte requisições externas e use fixtures determinísticas. A configuração existe em `playwright.config.ts` e os cenários em `tests/e2e/`.
+- Use Playwright para testes de ponta a ponta dos fluxos de interface quando adequado, incluindo escolha de catálogo, busca, adição de camada e legenda; inclua consulta por ponto WMS/WFS. Intercepte requisições externas e use fixtures determinísticas. A configuração existe em `playwright.config.ts` e os cenários em `tests/e2e/`.
 
 - Para bugs em lógica pura, adicione primeiro um teste de regressão em `tests/`.
 - Cubra casos felizes e falhas comuns: versões OGC diferentes, campos ausentes, coordenadas inválidas, timeout e respostas malformadas.
@@ -84,7 +85,7 @@ Tenha um agente exclusivo de revisão para verificar se boas práticas de engenh
 - Evolua o produto de forma incremental. 
 - Na próxima entrega, use uma lista única de catálogos da rota `/api/inde/catalogos-servicos/ibge`, preservando o desdobramento do IBGE por departamento e as demais instituições. GetCapabilities é acionado pelo botão “Listar camadas”, não pela seleção isolada.
 - O desdobramento por departamento é exclusivo do IBGE; não crie subdivisões adicionais para as demais instituições.
-- Mantenha camadas selecionadas em uma única lista reativa compartilhada entre componentes, com tipo explícito WMS nesta etapa; sincronize inclusão e remoção com o mapa. O menu principal oferece somente Home e Visualizador. GetFeatureInfo permanece para um incremento posterior.
+- Mantenha camadas selecionadas em uma única lista reativa compartilhada entre componentes, com tipos explícitos WMS/WFS; sincronize inclusão e remoção com o mapa. O menu principal oferece somente Home e Visualizador. A consulta por ponto usa GetFeatureInfo anunciado e queryable no WMS; no WFS, consulta local das feições carregadas.
 - A navegação horizontal fica na Home; o visualizador usa retorno à Home no topo do painel lateral, que pode ser escondido e reaberto sem perder estado. Preserve a árvore WMS com grupos expansíveis; grupos sem Name não são adicionáveis. As seções WMS e Camadas selecionadas também são expansíveis.
 
 - Antes de implementar uma funcionalidade, confira seu escopo e critérios de aceite em `src/docs/PRD.md`. Registre mudanças de escopo no PRD antes da implementação; propostas e questões abertas não equivalem a requisitos aprovados.

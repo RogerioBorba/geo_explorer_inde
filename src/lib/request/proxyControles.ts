@@ -6,7 +6,7 @@ export function classificarPedido(url: URL, accept: string): PedidoProxy | null 
   const parameters = new Map<string, string>();
   for (const [key, value] of url.searchParams) {
     const normalized = key.toLowerCase();
-    if (['service', 'request', 'layers', 'layer', 'typename', 'typenames', 'resulttype'].includes(normalized) && parameters.has(normalized)) return null;
+    if (['service', 'request', 'layers', 'layer', 'typename', 'typenames', 'resulttype', 'query_layers', 'info_format'].includes(normalized) && parameters.has(normalized)) return null;
     parameters.set(normalized, value);
   }
   const service = parameters.get('service')?.toUpperCase();
@@ -20,6 +20,10 @@ export function classificarPedido(url: URL, accept: string): PedidoProxy | null 
   if (service === 'WMS') {
     if (operation === 'getcapabilities') return 'wms';
     if (operation === 'getmap' && parameters.get('layers')?.trim()) return 'wms';
+    if (operation === 'getfeatureinfo' && parameters.get('layers')?.trim() && parameters.get('query_layers')?.trim() && parameters.get('info_format')?.trim()) {
+      const layers = parameters.get('layers')!.split(',').map(value => value.trim());
+      return parameters.get('query_layers')!.split(',').every(value => value.trim() && layers.includes(value.trim())) ? 'wms' : null;
+    }
     if (operation === 'getlegendgraphic' && parameters.get('layer')?.trim()) return 'wms';
     return null;
   }
@@ -90,7 +94,7 @@ export function criarLimitadorProxy(config: LimitesProxy, now: () => number = Da
       state.tokens = Math.min(config.pico, state.tokens + Math.max(0, time - state.updated) * config.requisicoesPorMinuto / 60000);
       state.updated = time;
       // Expira identidades inativas para impedir crescimento ilimitado do mapa.
-      if (clients.size > 10000) for (const [key, item] of clients) {
+      if (clients.size >= 10000) for (const [key, item] of clients) {
         if (item.active === 0 && time - item.updated > 60000) clients.delete(key);
       }
       if (!prior && clients.size >= 10000) return { aceito: false, retryAfterSeconds: 60 };

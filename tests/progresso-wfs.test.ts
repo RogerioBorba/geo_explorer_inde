@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentualFeicoes } from '../src/lib/shared/openlayers/progresso.ts';
+import { percentualFeicoes } from '../src/lib/components/openlayers/selectLayers/progresso.ts';
 import { urlGetFeature } from '../src/lib/ogc/wfs/descoberta.ts';
 
 test('percentual usa feições recebidas, trata total desconhecido, zero e contagem desatualizada', () => {

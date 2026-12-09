@@ -7,6 +7,22 @@ const target = 'https://dados.example/ows?service=WMS&request=GetCapabilities';
 const catalog = [{ wmsGetCapabilities: target }];
 const limits = { requisicoesPorMinuto: 60, pico: 10, simultaneasCliente: 1, simultaneasGlobais: 1, simultaneasHost: 1 };
 
+test('GetFeatureInfo preserva resposta e status somente em host WMS autorizado', async () => {
+  let chamadas = 0;
+  const handler = _criarHandlerProxy({ cache: criarCacheCatalogo(300000), limitador: criarLimitadorProxy(limits), consultar: async () => {
+    chamadas++;
+    return new Response('{"type":"FeatureCollection","features":[]}', { status: 206, headers: { 'Content-Type': 'application/json' } });
+  } });
+  const query = '?service=WMS&request=GetFeatureInfo&layers=a&query_layers=a&info_format=application/json';
+  const fetcher = async () => Response.json([{ wmsGetCapabilities: target, wfsGetCapabilities: 'https://wfs.example/ows' }]);
+  const resposta = await handler(event(`https://dados.example/ows${query}`, undefined, fetcher));
+  assert.equal(resposta.status, 206);
+  assert.equal(resposta.headers.get('Content-Type'), 'application/json');
+  assert.equal(await resposta.text(), '{"type":"FeatureCollection","features":[]}');
+  assert.equal((await handler(event(`https://wfs.example/ows${query}`, undefined, fetcher))).status, 403);
+  assert.equal(chamadas, 1);
+});
+
 function event(url = target, signal = new AbortController().signal, fetcher = async () => Response.json(catalog), accept = '*/*') {
   return {
     url: new URL(`http://localhost/api/get?url=${encodeURIComponent(url)}`),

@@ -6,8 +6,8 @@
   import { lerCapabilities, camadasDoDocumento, filtrarCamadas, filtrarArvoreWMS, urlPublica, type CamadaDescoberta } from '#lib/ogc/wms/descoberta';
   import type { IWMSCapabilities, IWMSLayer } from '#lib/ogc/wms/wmsCapabilities';
   import { layerManager } from '#lib/shared/openlayers/shared.svelte';
-  import { adicionarWMS } from '#lib/shared/openlayers/selecionadas';
-  import type { CamadaWMS } from '#lib/shared/openlayers/camadas';
+  import { adicionarWMS } from '#lib/camadas/selecionadas';
+  import type { CamadaWMS } from '#lib/types/camadas';
   import ArvoreWMS from './ArvoreWMS.svelte';
   import { get } from '#lib/request/get';
 

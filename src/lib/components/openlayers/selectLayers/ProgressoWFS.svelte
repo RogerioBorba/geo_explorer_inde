@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { percentualFeicoes } from '#lib/shared/openlayers/progresso';
+  import { percentualFeicoes } from '#lib/components/openlayers/selectLayers/progresso';
   let { titulo, recebidas = 0, total, carregando, noMapa = false }: { titulo: string; recebidas?: number; total?: number; carregando: boolean; noMapa?: boolean } = $props();
   const percentual = $derived(percentualFeicoes(recebidas, total, carregando));
   const detalhe = $derived(percentual === undefined

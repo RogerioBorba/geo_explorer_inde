@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reordenarCamadas } from '../src/lib/shared/openlayers/ordenacao.ts';
+import { reordenarCamadas } from '../src/lib/camadas/ordenacao.ts';
 
 test('move um item entre protocolos sem alterar os itens nem a lista original', () => {
   const wms = { id: 'WMS:a', type: 'WMS' };

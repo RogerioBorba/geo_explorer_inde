@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { EstiloVetorial, TipoLinha } from '#lib/shared/estiloVetorial';
+  import type { EstiloVetorial, TipoLinha } from '#lib/camadas/estiloVetorial';
   let { titulo, estilo, alterar }: { titulo: string; estilo: EstiloVetorial; alterar: (estilo: EstiloVetorial) => void } = $props();
 </script>
 

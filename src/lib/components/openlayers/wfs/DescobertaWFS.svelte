@@ -13,7 +13,7 @@
   import { lerWFS, quantidadeWFS, tituloFeicao, urlGetFeature, type DocumentoWFS, type FeicaoWFS } from '#lib/ogc/wfs/descoberta';
   import { urlPublica } from '#lib/ogc/wms/descoberta';
   import { get } from '#lib/request/get';
-  import { adicionarWFS, atualizarQuantidadeWFS } from '#lib/shared/openlayers/selecionadas';
+  import { adicionarWFS, atualizarQuantidadeWFS } from '#lib/camadas/selecionadas';
   import { layerManager } from '#lib/shared/openlayers/shared.svelte';
   let { dados }: { dados: unknown } = $props();
   const catalogos = $derived(catalogosWFS(dados));

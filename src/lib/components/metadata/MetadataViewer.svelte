@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { get } from '#lib/request/get.ts';
+    import { linkHttpSeguro } from '#lib/metadata/link.ts';
 
     interface Props {
         sourceLink?: string;
@@ -193,7 +194,9 @@
 
         const seen = new Set<string>();
         return links.filter((link) => {
-            if (!link.href) return false;
+            const href = linkHttpSeguro(link.href);
+            if (!href) return false;
+            link.href = href;
             if (seen.has(link.href)) return false;
             seen.add(link.href);
             return true;
