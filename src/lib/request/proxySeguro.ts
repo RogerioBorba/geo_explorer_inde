@@ -54,7 +54,8 @@ export async function requisitarPublico(url: URL, signal: AbortSignal, accept = 
       const chunks: Buffer[] = []; let size = 0;
       res.on('data', (chunk: Buffer) => {
         size += chunk.length;
-        if (size > 32 * 1024 * 1024) { res.destroy(new Error('Resposta excede o limite permitido.')); return; }
+        // Margem abaixo do limite de 4,5 MB de resposta das Vercel Functions.
+        if (size > 4 * 1024 * 1024) { res.destroy(new Error('Resposta excede o limite permitido de 4 MiB.')); return; }
         chunks.push(chunk);
       });
       res.on('error', reject);

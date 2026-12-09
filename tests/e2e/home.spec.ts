@@ -6,7 +6,7 @@ test('Home oferece apenas Home e Visualizador na navegação', async ({ page }) 
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: 'Menu principal' });
   await expect(menu.getByRole('link')).toHaveText(['Home', 'Visualizador']);
-  await expect(page.getByText('Geo_Explorer_INDE', { exact: true })).toBeVisible();
+  await expect(page.getByText('GeoExplorer INDE - em desenvolvimento e testes', { exact: true })).toBeVisible();
   await menu.getByRole('link', { name: 'Visualizador' }).click();
   await expect(page).toHaveURL(/\/visualizador\/ol$/);
   await expect(menu).toHaveCount(0);

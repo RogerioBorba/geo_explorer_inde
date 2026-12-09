@@ -1,12 +1,13 @@
-import { layerManager } from './shared.svelte';
+import { layerManager } from '#lib/shared/openlayers/shared.svelte';
 import { reordenarCamadas } from './ordenacao';
-import type { CamadaWMS, CamadaWFS } from './camadas';
+import type { CamadaWMS, CamadaWFS } from '#lib/types/camadas';
 import type { DocumentoWFS, FeicaoWFS } from '#lib/ogc/wfs/descoberta';
 import type { CamadaDescoberta } from '#lib/ogc/wms/descoberta';
 import type { IWMSCapabilities } from '#lib/ogc/wms/wmsCapabilities';
 import type { CatalogoWMS } from '#lib/inde/catalogos';
-import { ESTILO_VETORIAL_PADRAO, type EstiloVetorial } from '#lib/shared/estiloVetorial';
+import { ESTILO_VETORIAL_PADRAO, type EstiloVetorial } from '#lib/camadas/estiloVetorial';
 import { mesmosFiltrosWFS, type FiltrosWFS } from '#lib/ogc/wfs/filtros';
+import { selecionarConsultaWMS } from '#lib/ogc/informacoes';
 
 export function adicionarWMS(camada: CamadaDescoberta, documento: IWMSCapabilities, catalogo: CatalogoWMS) {
   const id = `${catalogo.capabilitiesUrl}#${encodeURIComponent(camada.nome)}`;
@@ -19,7 +20,7 @@ export function adicionarWMS(camada: CamadaDescoberta, documento: IWMSCapabiliti
   const entry: CamadaWMS = {
     id, type: 'WMS', name: camada.nome, title: camada.titulo, url: endpoint,
     metadata: camada.modelo.metadataURLs[0], styles: camada.modelo.styles,
-    wms: { version: documento.version, projection, format, style: '', serviceId: catalogo.capabilitiesUrl, origem: catalogo.titulo }
+    wms: { version: documento.version, projection, format, style: '', serviceId: catalogo.capabilitiesUrl, origem: catalogo.titulo, consulta: selecionarConsultaWMS(camada.modelo.queryable, documento.capability.requests) }
   };
   const legend = documento.capability.requests.find(item => item.name === 'GetLegendGraphic');
   if (legend?.getURLs[0] && legend.formats.includes('image/png')) {

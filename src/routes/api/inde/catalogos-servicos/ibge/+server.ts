@@ -1,23 +1,12 @@
-export async function GET() {
-    try {
-    const urlGeoservicosINDE = 'https://inde.gov.br/api/catalogo/get';
-    const res = await fetch(urlGeoservicosINDE, { signal: AbortSignal.timeout(20000), redirect: 'error' });
-    if (!res.ok) return new Response('Catálogo da INDE indisponível.', { status: res.status });
-    const data = await res.json();
-    if (!Array.isArray(data) || data.some(cat => !cat || typeof cat.descricao !== 'string')) throw new Error('Catálogo inválido.');
-    let catalogos: { descricao: string; sigla?: string; url?: string; wmsAvailable?: boolean; wfsAvailable?: boolean; wcsAvailable?: boolean; wmsGetCapabilities?: string; wfsGetCapabilities?: string; wcsGetCapabilities?: string; url_metadados?: string; cswGetCapabilities?: string; }[] = []
-    data.forEach((cat: { descricao: string; }) => {
-        if (cat.descricao.startsWith('IBGE -')) {
-            catalogos_ibge.forEach(cat_ibge => {
-                catalogos.push(cat_ibge) 
-            })        
-        } else {
-            catalogos.push(cat)
-        }
-    })
-    return Response.json(catalogos);
-    } catch { return new Response('Não foi possível carregar o catálogo da INDE.', { status: 502 }); }
+import { criarHandlerCatalogo, consultarCatalogoINDE, type RegistroCatalogo } from '#lib/inde/catalogo.server.ts';
+
+export function _criarHandlerCatalogoIBGE(consultar = consultarCatalogoINDE) {
+    return criarHandlerCatalogo(data => data.flatMap((cat): RegistroCatalogo[] =>
+        cat.descricao.startsWith('IBGE -') ? catalogos_ibge : [cat]
+    ), consultar);
 }
+
+export const GET = _criarHandlerCatalogoIBGE();
 
 let catalogos_ibge = 
     [   {

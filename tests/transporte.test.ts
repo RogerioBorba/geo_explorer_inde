@@ -2,6 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { obterResposta } from '../src/lib/request/transporte.ts';
 
+test('recusa corpo direto acima de 32 MiB e cancela a leitura', async () => {
+  let cancelled = false;
+  let chunks = 0;
+  const fetcher: typeof fetch = async () => new Response(new ReadableStream({
+    pull(controller) {
+      if (chunks++ < 34) controller.enqueue(new Uint8Array(1024 * 1024));
+      else controller.close();
+    },
+    cancel() { cancelled = true; }
+  }));
+  await assert.rejects(obterResposta('https://servico.example/wfs', { timeout: 1000 }, fetcher), /limite.*tamanho|tamanho.*limite/i);
+  assert.equal(cancelled, true);
+});
+
 test('mantém timeout durante leitura do corpo', async () => {
   const fetcher: typeof fetch = async (_input, init) => new Response(new ReadableStream({
     start(controller) { init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason)); }

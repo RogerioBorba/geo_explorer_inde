@@ -2,7 +2,7 @@
     import type { IMetadataUrl } from "$lib/ogc/wfs/wfsCapabilities";
 
     let { featureType } = $props();
-    let metadados = $state(featureType.metadataURLs || []);
+    let metadados = $derived(featureType.metadataURLs || []);
 
     function keywordsString() {
         return (featureType.keywords) ? featureType.keywords.join(', ') : 'Não há palavras chaves'

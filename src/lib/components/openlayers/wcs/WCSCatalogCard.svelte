@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
     import { capabilities, coverageStats, type IWCSCoverageDescription, type ICoverageStats, type IWCSGetCapabilities}from '$lib/ogc/wcs/wcsCapabilities';
     import type { OGCProcessRecord } from '$lib/ogc/commom/OGCRecord';
-    import { Spinner } from "flowbite-svelte";
+    import { LoaderCircle } from '@lucide/svelte';
     import { fade } from 'svelte/transition'
     import { onMount } from 'svelte';
     import { get } from "$lib/request/get";
@@ -67,8 +67,8 @@
                 processadoSemErro: true
             };
             onRecordCreated?.(record);
-        } catch (error: any) {
-            requestGetRecordsTextOrError = `ERRO na requisição:  ${objIdDescricaoIri.iri} . ${error.status} - ${error.statusText}. Contate o responsável.`;
+        } catch {
+            requestGetRecordsTextOrError = 'Não foi possível consultar o serviço WCS. Contate o responsável.';
             bgColor =  'bg-red-200';
             spinHidden = 'hidden';
             spinMessage = `processado com erro`;
@@ -101,7 +101,7 @@
     <h2>Qtd de coberturas sem palavras chaves: {qtdCoberturaSemPalavraChave}</h2>
     <button class="{showMaisDetalhesHidden} text-green-600 text-left font-semibold hover:bg-gray-200 hover:underline py-1 hover:cursor-pointer" onclick={linkClicked}>Mais detalhes</button>
     <div class="bg-slate-300 text-slate-600 rounded-md text-center p-1">
-        <Spinner class="{spinHidden} mr-3" size="4" color="blue" />
+        <LoaderCircle class="{spinHidden} mr-3 inline size-4 animate-spin" aria-hidden="true" />
         {spinMessage}
     </div>
 </div>

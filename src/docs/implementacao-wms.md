@@ -1,5 +1,9 @@
 # Plano de implementação — Home e visualizador WMS
 
+## Atualização de consulta por ponto em 09/12/2026
+
+O plano original abaixo registra a primeira entrega. A restrição a GetFeatureInfo foi substituída pela aprovação de consulta por ponto no PRD. O botão de informação no canto superior direito do mapa ativa a consulta das camadas selecionadas: usa a operação GET e o formato anunciados somente nas camadas queryable, inclusive por herança. Resultados identificam camada e origem; consulta vazia, falha e operação indisponível têm mensagens próprias. Fechar/desativar ou consultar outro ponto cancela pedidos pendentes. Detalhes de responsabilidades e segurança estão na [arquitetura](architecture.md#consulta-de-informações-wms-e-wfs).
+
 ## Objetivo e autoridade
 
 Implementar o fluxo revisado em `src/docs/PRD.md`: Home, menu Home/Visualizador, lista única de catálogos, botão de listagem, linhas compactas, metadados e inclusão no mapa com estado compartilhado de selecionadas, legenda e remoção.

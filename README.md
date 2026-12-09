@@ -1,10 +1,10 @@
 # Geo_Explorer_INDE
 
-Aplicação web para descobrir e visualizar camadas WMS e feições WFS de geosserviços publicados por instituições participantes da Infraestrutura Nacional de Dados Espaciais (INDE). O projeto está **em desenvolvimento**. A implementação atual usa SvelteKit, Svelte, TypeScript, Tailwind CSS e OpenLayers.
+Aplicação web para descobrir e visualizar camadas WMS e feições WFS de geosserviços publicados por instituições participantes da Infraestrutura Nacional de Dados Espaciais (INDE). O projeto está **em desenvolvimento e testes**. A implementação atual usa SvelteKit, Svelte, TypeScript, Tailwind CSS e OpenLayers.
 
-## Aviso de desenvolvimento e isenção de garantias
+## Aviso de desenvolvimento, testes e isenção de garantias
 
-Este sistema está em desenvolvimento e pode conter erros ou ficar indisponível. É fornecido **no estado em que se encontra**, sem garantias de funcionamento, disponibilidade, precisão ou adequação a qualquer finalidade. O uso é por conta e risco do usuário. Antes de usar mapas ou metadados em análises ou decisões, valide os resultados de forma independente junto às fontes responsáveis.
+Esta aplicação está **em desenvolvimento e testes** e pode conter erros, apresentar resultados incompletos ou ficar indisponível. É fornecida **no estado em que se encontra, sem garantias de uso, funcionamento, disponibilidade, precisão ou adequação a qualquer finalidade**. O uso é por conta e risco do usuário. Antes de usar mapas ou metadados em análises ou decisões, valide os resultados de forma independente junto às fontes responsáveis.
 
 ## O que já funciona
 
@@ -20,11 +20,11 @@ Este sistema está em desenvolvimento e pode conter erros ou ficar indisponível
 - Quando a camada anuncia `MetadataURL`, a ação **Metadados** abre `/metadado` para apresentar registros ISO interpretáveis. Se a leitura falhar, a página oferece o endereço original.
 - A requisição inicial de `GetMap` usa o estilo padrão do servidor (`STYLES=`). A legenda padrão é solicitada por `GetLegendGraphic` quando o serviço anuncia essa operação em formato compatível.
 
-O escopo integrado é **WMS e WFS**. Na seção WFS, escolha o catálogo, clique em **Listar feições**, busque um tipo e adicione ao mapa. Cada título apresenta a quantidade obtida por GetFeature, com spinner individual durante a contagem. A mesma lista **Camadas selecionadas** reúne os dois protocolos e permite remover as entradas. Consulta por clique com `GetFeatureInfo`, WCS e descoberta CSW pertencem a etapas futuras.
+O escopo integrado é **WMS e WFS**. Na seção WFS, escolha o catálogo, clique em **Listar feições**, busque um tipo e adicione ao mapa. Cada título apresenta a quantidade obtida por GetFeature, com spinner individual durante a contagem. A mesma lista **Camadas selecionadas** reúne os dois protocolos e permite remover as entradas. A consulta por clique está disponível no botão de informação no canto superior direito do mapa: WMS usa `GetFeatureInfo` quando suportado; WFS apresenta os atributos das feições já carregadas. Os resultados identificam camada e origem; clique novamente para consultar outro ponto ou desative o botão para encerrar. WCS e descoberta CSW pertencem a etapas futuras.
 
 ## Executar localmente
 
-Requisitos: Node.js 20 ou superior e npm 10 ou superior.
+Requisitos: Node.js 24 e npm 10 ou superior. A implantação usa o runtime Node.js 24 do Vercel.
 
 ```sh
 npm install
@@ -44,9 +44,9 @@ npm run build
 npm run preview
 ```
 
-`npm test` executa os testes unitários. A instalação do navegador Chromium para Playwright (`test:e2e:install`) é necessária antes da primeira execução dos testes de interface. `npm run check` verifica Svelte e TypeScript; há diagnósticos conhecidos em módulos legados, descritos na [arquitetura](src/docs/architecture.md). `npm run build` gera a aplicação, e `npm run preview` permite conferir localmente essa versão. Não há script `lint` configurado no `package.json`.
+`npm test` executa os testes unitários. A instalação do navegador Chromium para Playwright (`test:e2e:install`) é necessária antes da primeira execução dos testes de interface. `npm run check` verifica Svelte e TypeScript. `npm run build` gera a aplicação, e `npm run preview` permite conferir localmente essa versão. Não há script `lint` configurado no `package.json`.
 
-Os testes de interface usam respostas simuladas dos serviços externos. Resultados aprovados nesses testes não comprovam a disponibilidade dos catálogos públicos. A implantação exige configurar o adaptador de produção adequado ao ambiente de hospedagem; o projeto usa `adapter-auto` atualmente.
+Os testes de interface usam respostas simuladas dos serviços externos. Resultados aprovados nesses testes não comprovam a disponibilidade dos catálogos públicos. O projeto usa `adapter-vercel` com Node.js 24. Configuração, atividades, alerta residual de dependência de build e conferências antes da publicação estão em [implantação no Vercel](src/docs/deployment.md).
 
 ## Dados externos e limitações
 
@@ -59,5 +59,6 @@ Os catálogos, mapas e metadados vêm de instituições externas. Endereços pod
 - [Plano de implementação WMS](src/docs/implementacao-wms.md): incrementos e registros de validação.
 - [Implementação WFS](src/docs/implementacao-wfs.md): fluxo, contagem, spinner, contratos, segurança, testes e limitações de volume.
 - [Segurança do proxy](src/docs/seguranca-proxy.md): limites atuais e pontos para avaliação antes de publicar.
+- [Implantação no Vercel](src/docs/deployment.md): atividades de segurança, configuração e validações para publicação.
 - [Reflexões sobre dados volumosos](src/docs/reflexoes-dados-volumosos.md): questões futuras para WFS e WCS.
 - [AGENTS.md](AGENTS.md): orientações de trabalho neste repositório.

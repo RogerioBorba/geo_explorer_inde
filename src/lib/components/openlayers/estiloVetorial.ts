@@ -2,7 +2,7 @@ import Style from 'ol/style/Style';
 import Stroke from 'ol/style/Stroke';
 import Fill from 'ol/style/Fill';
 import CircleStyle from 'ol/style/Circle';
-import type { EstiloVetorial } from '#lib/shared/estiloVetorial';
+import type { EstiloVetorial } from '#lib/camadas/estiloVetorial';
 
 export function criarEstiloVetorial(estilo: EstiloVetorial): Style {
   const stroke = new Stroke({

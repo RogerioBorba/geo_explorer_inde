@@ -2,7 +2,7 @@
     import type { IWMSStyle } from "$lib/ogc/wms/wmsCapabilities";
 
     let {wmsLayer} = $props();
-    let metadados = $state(wmsLayer.metadataURLs);
+    let metadados = $derived(wmsLayer.metadataURLs);
 
     function stylesAsString() {
         if (!wmsLayer.styles)

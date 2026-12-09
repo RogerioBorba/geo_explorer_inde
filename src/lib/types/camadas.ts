@@ -1,6 +1,7 @@
 import type { FiltrosWFS } from '#lib/ogc/wfs/filtros';
 import type { IWMSMetadataURL, IWMSStyle } from '#lib/ogc/wms/wmsCapabilities';
-import type { EstiloVetorial } from '#lib/shared/estiloVetorial';
+import type { EstiloVetorial } from '#lib/camadas/estiloVetorial';
+import type { ConsultaWMS } from '#lib/ogc/informacoes';
 
 interface CamadaSelecionadaBase {
   readonly id: string;
@@ -11,6 +12,7 @@ interface CamadaSelecionadaBase {
 }
 
 export interface ConfiguracaoWMS {
+  consulta?: ConsultaWMS;
   version: string;
   projection: string;
   format: string;

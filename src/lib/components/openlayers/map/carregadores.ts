@@ -5,7 +5,7 @@ import WFS from 'ol/format/WFS.js';
 import type Feature from 'ol/Feature.js';
 import { get } from '#lib/request/get.ts';
 import { urlGetFeature } from '#lib/ogc/wfs/descoberta.ts';
-import type { CamadaWFS, CamadaWMS } from '#lib/shared/openlayers/camadas';
+import type { CamadaWFS, CamadaWMS } from '#lib/types/camadas';
 
 export async function carregarFeicoesWFS(entry: CamadaWFS, signal: AbortSignal, receber: (features: Feature[]) => void): Promise<number> {
   const config = entry.wfs;

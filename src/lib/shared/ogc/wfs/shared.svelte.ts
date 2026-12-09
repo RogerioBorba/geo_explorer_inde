@@ -12,20 +12,6 @@ export const counterWFS = $state<
     countWFSProcessado: 0,
     currentCapability: null });
 
-interface FeatureTypeDetail {
-    name: string;
-    title: string;
-    abstract?: string;
-    properties: Property[];
-}
-
-interface Property {
-    name: string;
-    type: string;
-    minOccurs?: number;
-    maxOccurs?: number | string;
-}
-
 export const wfsFeatureTypesData = $state<{
     catalogName: string;
     featureTypes: IFeatureType[];

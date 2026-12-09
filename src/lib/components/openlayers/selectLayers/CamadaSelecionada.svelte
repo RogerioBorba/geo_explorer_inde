@@ -11,10 +11,10 @@
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import EstiloCamadaWFS from './EstiloCamadaWFS.svelte';
   import ProgressoWFS from './ProgressoWFS.svelte';
-  import { ESTILO_VETORIAL_PADRAO } from '#lib/shared/estiloVetorial';
-  import type { CamadaSelecionada } from '#lib/shared/openlayers/camadas';
+  import { ESTILO_VETORIAL_PADRAO } from '#lib/camadas/estiloVetorial';
+  import type { CamadaSelecionada } from '#lib/types/camadas';
   import { tituloFeicao } from '#lib/ogc/wfs/descoberta';
-  import { removerCamada, estilizarWFS, moverCamada } from '#lib/shared/openlayers/selecionadas';
+  import { removerCamada, estilizarWFS, moverCamada } from '#lib/camadas/selecionadas';
   import { layerManager } from '#lib/shared/openlayers/shared.svelte';
   import { urlDoMetadado } from '#lib/metadata/link';
   import { get } from '#lib/request/get';
